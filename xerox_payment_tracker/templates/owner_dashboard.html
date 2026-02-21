@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Owner Dashboard</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <h2>Owner Dashboard</h2>
+    <a href="/logout" class="btn btn-danger float-end">Logout</a>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- ======================= -->
+    <!-- TOTAL REVENUE -->
+    <!-- ======================= -->
+
+    <div class="stat-card mt-4 text-center">
+        <h3>₹ {{ total }}</h3>
+        <p>Total Paid Revenue</p>
+    </div>
+
+    <!-- ======================= -->
+    <!-- QR UPLOAD -->
+    <!-- ======================= -->
+
+    <h4 class="mt-4">Upload Your UPI QR</h4>
+
+    <form action="/upload_qr" method="POST" enctype="multipart/form-data">
+        <input type="file" name="qr_image" class="form-control mb-2" required>
+        <button class="btn btn-success">Upload QR</button>
+    </form>
+
+    {% if current_user.qr_code %}
+        <div class="text-center mt-3">
+            <img src="{{ url_for('static', filename='uploads/' + current_user.qr_code) }}"
+                 width="200"
+                 class="img-fluid">
+        </div>
+    {% endif %}
+
+    <!-- ======================= -->
+    <!-- ADD CUSTOMER -->
+    <!-- ======================= -->
+
+    <h4 class="mt-5">Add Customer</h4>
+
+    <form action="/add_customer" method="POST">
+        <input type="text" name="name"
+               placeholder="Customer Name"
+               class="form-control mb-2" required>
+
+        <input type="text" name="mobile"
+               placeholder="Mobile Number"
+               class="form-control mb-2" required>
+
+        <button class="btn btn-primary">Add Customer</button>
+    </form>
+
+    <!-- ======================= -->
+    <!-- CUSTOMER LIST -->
+    <!-- ======================= -->
+
+    <h4 class="mt-5">Your Customers</h4>
+
+    {% for c in customers %}
+    <div class="card p-3 mb-4">
+
+        <h5>{{ c.name }} ({{ c.mobile }})</h5>
+
+        <!-- Add Transaction -->
+        <form action="/add_transaction/{{ c.id }}" method="POST">
+            <input type="number" name="amount"
+                   placeholder="Enter Amount"
+                   class="form-control mb-2" required>
+
+            <select name="type" class="form-control mb-2">
+                <option value="cash">Cash</option>
+                <option value="online">Online</option>
+            </select>
+
+            <select name="status" class="form-control mb-2">
+                <option value="Pending">Pending</option>
+                <option value="Paid">Paid</option>
+            </select>
+
+            <button class="btn btn-success">Add Transaction</button>
+        </form>
+
+        <!-- Transactions Table -->
+        <div class="table-responsive mt-3">
+            <table class="table table-bordered">
+                <tr>
+                    <th>Amount</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Toggle</th>
+                </tr>
+
+                {% for t in c_transactions %}
+                    {% if t.customer_id == c.id %}
+                    <tr>
+                        <td>₹ {{ t.amount }}</td>
+                        <td>{{ t.type }}</td>
+                        <td>
+                            {% if t.status == "Paid" %}
+                                <span style="color:green;font-weight:bold;">
+                                    Paid
+                                </span>
+                            {% else %}
+                                <span style="color:red;font-weight:bold;">
+                                    Pending
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Small Toggle -->
+                        <td>
+                            <label class="switch">
+                                <input type="checkbox"
+                                       {% if t.status == "Paid" %} checked {% endif %}
+                                       onchange="toggleStatus({{ t.id }})">
+                                <span class="slider round"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    {% endif %}
+                {% endfor %}
+            </table>
+        </div>
+
+    </div>
+    {% endfor %}
+
+</div>
+
+<!-- ======================= -->
+<!-- AJAX TOGGLE SCRIPT -->
+<!-- ======================= -->
+
+<script>
+function toggleStatus(id) {
+
+    fetch("/update_status", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ id: id })
+    })
+    .then(response => response.json())
+    .then(data => {
+        location.reload();   // refresh to update revenue instantly
+    });
+}
+</script>
+
+</body>
+</html>

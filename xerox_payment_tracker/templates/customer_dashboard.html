@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Customer Dashboard</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <h2>Customer Dashboard</h2>
+    <a href="/logout" class="btn btn-danger float-end">Logout</a>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- ======================= -->
+    <!-- TRANSACTION TABLE -->
+    <!-- ======================= -->
+
+    <h4 class="mt-4">Your Transactions</h4>
+
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Amount</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if transactions %}
+                    {% for t in transactions %}
+                    <tr>
+                        <td>₹ {{ t.amount }}</td>
+                        <td>{{ t.type }}</td>
+                        <td>
+                            {% if t.status == "Paid" %}
+                                <span style="color: green; font-weight: bold;">
+                                    Paid
+                                </span>
+                            {% else %}
+                                <span style="color: red; font-weight: bold;">
+                                    Pending
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ t.date.strftime('%d-%m-%Y') }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="4">No Transactions Found</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ======================= -->
+    <!-- OWNER QR SECTION -->
+    <!-- ======================= -->
+
+    {% if owner and owner.qr_code %}
+        <div class="card p-3 mt-4 text-center">
+            <h4>Scan & Pay Owner</h4>
+            <img src="{{ url_for('static', filename='uploads/' + owner.qr_code) }}"
+                 width="200"
+                 class="img-fluid mt-2">
+        </div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>
